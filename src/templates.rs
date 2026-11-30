@@ -2,7 +2,6 @@ use crate::app_config::AppConfig;
 use crate::template_helpers::register_all_helpers;
 use anyhow::Context;
 use handlebars::{Handlebars, Template, template::TemplateElement};
-use include_dir::{Dir, include_dir};
 use std::collections::HashMap;
 use std::sync::Arc;
 
@@ -85,54 +84,74 @@ pub struct AllTemplates {
     split_templates: HashMap<String, Arc<SplitTemplate>>,
 }
 
-const STATIC_TEMPLATES: Dir<'_> = include_dir!("$CARGO_MANIFEST_DIR/sqlpage/templates");
+/// Reads every component template. Created and seeded with the built-in components by `sqlpage/pg_sqlpage.sql`.
+pub const TEMPLATES_QUERY: &str = "SELECT name, source FROM pg_sqlpage.templates";
 
 impl AllTemplates {
-    pub fn init(config: &AppConfig) -> anyhow::Result<Self> {
+    /// Registers the helpers, without any component template
+    #[must_use]
+    pub fn init(config: &AppConfig) -> Self {
         let mut handlebars = Handlebars::new();
         register_all_helpers(&mut handlebars, config);
-        let mut this = Self {
+        Self {
             handlebars,
             split_templates: HashMap::new(),
-        };
-        this.preregister_static_templates()?;
+        }
+    }
+
+    /// Compiles every component template stored in the `pg_sqlpage.templates` table
+    pub async fn load_from_database(
+        config: &AppConfig,
+        client: &tokio_postgres::Client,
+    ) -> anyhow::Result<Self> {
+        let rows = client
+            .query(TEMPLATES_QUERY, &[])
+            .await
+            .context("Unable to read the component templates from pg_sqlpage.templates")?;
+        let mut this = Self::init(config);
+        for row in rows {
+            let name: String = row.try_get("name")?;
+            let source: String = row.try_get("source")?;
+            this.add_template(&name, &source)?;
+        }
         Ok(this)
     }
 
-    /// Embeds pre-defined templates directly in the binary
-    pub fn preregister_static_templates(&mut self) -> anyhow::Result<()> {
-        for file in STATIC_TEMPLATES.files() {
-            if file.path().extension().is_none_or(|ext| ext != "handlebars") {
-                continue;
-            }
-            let name = file
-                .path()
-                .file_stem()
-                .unwrap()
-                .to_string_lossy()
-                .to_string();
-            let source = String::from_utf8_lossy(file.contents());
-            self.add_template(&name, &source)?;
-        }
-        Ok(())
-    }
-
-    /// Compiles a custom component template, replacing any template with the same name
+    /// Compiles a component template, replacing any template with the same name
     pub fn add_template(&mut self, name: &str, source: &str) -> anyhow::Result<()> {
         log::debug!("Compiling template \"{name}\"");
-        let tpl = Template::compile_with_name(source, name.to_string())?;
+        let tpl = Template::compile_with_name(source, name.to_string())
+            .with_context(|| format!("Unable to compile the component '{name}'"))?;
         self.split_templates
             .insert(name.to_string(), Arc::new(split_template(tpl)));
         Ok(())
     }
 
-    pub fn get_static_template(&self, name: &str) -> anyhow::Result<Arc<SplitTemplate>> {
+    pub fn get_template(&self, name: &str) -> anyhow::Result<Arc<SplitTemplate>> {
         self.split_templates
             .get(name)
             .cloned()
             .with_context(|| format!("Unable to get the component '{name}'"))
     }
 }
+
+/// The built-in templates inserted by the seed script, as `(name, source)` pairs
+#[cfg(test)]
+pub(crate) fn seed_templates() -> Vec<(&'static str, &'static str)> {
+    const SEED: &str = include_str!("../sqlpage/pg_sqlpage.sql");
+    let mut parts = SEED.split("$template$");
+    let mut templates = Vec::new();
+    while let (Some(before), Some(source)) = (parts.next(), parts.next()) {
+        let name = before
+            .rsplit("('")
+            .next()
+            .and_then(|n| n.strip_suffix("', "))
+            .expect("seed rows start with ('<name>', ");
+        templates.push((name, source));
+    }
+    templates
+}
+
 #[test]
 fn test_split_template() {
     let template = Template::compile(
@@ -157,10 +176,15 @@ fn test_split_template() {
 }
 
 #[test]
-fn every_static_template_is_registered() {
-    let templates = AllTemplates::init(&crate::app_config::tests::test_config()).unwrap();
-    for name in ["shell", "list", "table", "form", "card", "chart"] {
-        templates.get_static_template(name).unwrap();
+fn every_seeded_template_compiles() {
+    let seeded = seed_templates();
+    assert_eq!(seeded.len(), 38);
+    let mut templates = AllTemplates::init(&crate::app_config::tests::test_config());
+    for (name, source) in seeded {
+        templates.add_template(name, source).unwrap();
     }
-    assert!(templates.get_static_template("README").is_err());
+    for name in ["shell", "list", "table", "form", "card", "chart"] {
+        templates.get_template(name).unwrap();
+    }
+    assert!(templates.get_template("missing").is_err());
 }

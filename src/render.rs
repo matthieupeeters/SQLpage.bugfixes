@@ -160,7 +160,7 @@ mod tests {
         )?;
         let split = split_template(template);
         let mut output = Vec::new();
-        let templates = Arc::new(AllTemplates::init(&app_config::tests::test_config())?);
+        let templates = Arc::new(AllTemplates::init(&app_config::tests::test_config()));
         let mut rdr = SplitTemplateRenderer::new(Arc::new(split), templates, 0, 0);
         rdr.render_start(&mut output, json!({"name": "SQL"}))?;
         rdr.render_item(&mut output, json!({"x": 1}))?;
@@ -181,7 +181,7 @@ mod tests {
         )?;
         let split = split_template(template);
         let mut output = Vec::new();
-        let templates = Arc::new(AllTemplates::init(&app_config::tests::test_config())?);
+        let templates = Arc::new(AllTemplates::init(&app_config::tests::test_config()));
         let mut rdr = SplitTemplateRenderer::new(Arc::new(split), templates, 0, 0);
         rdr.render_start(&mut output, json!(null))?;
         rdr.render_item(&mut output, json!({"x": 1}))?;
@@ -198,7 +198,7 @@ mod tests {
         )?;
         let split = split_template(template);
         let mut output = Vec::new();
-        let templates = Arc::new(AllTemplates::init(&app_config::tests::test_config())?);
+        let templates = Arc::new(AllTemplates::init(&app_config::tests::test_config()));
         let mut rdr = SplitTemplateRenderer::new(Arc::new(split), templates, 0, 0);
         rdr.render_start(&mut output, json!(null))?;
         rdr.render_item(&mut output, json!({"x": 1}))?;

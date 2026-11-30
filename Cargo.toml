@@ -12,7 +12,7 @@ include = [
     "/src",
     "/README.md",
     "/build.rs",
-    "/sqlpage/templates",
+    "/sqlpage/pg_sqlpage.sql",
 ]
 
 [lints.rust]
@@ -32,7 +32,6 @@ unimplemented = "deny"
 anyhow = "1"
 chrono = "0.4.23"
 handlebars = "6.2.0"
-include_dir = "0.7.2"
 log = "0.4.17"
 markdown = { version = "1", features = ["log"] }
 percent-encoding = "2.2.0"
@@ -42,3 +41,4 @@ serde_json = { version = "1.0.82", features = [
     "raw_value",
     "arbitrary_precision",
 ] }
+tokio-postgres = "0.7.13"
