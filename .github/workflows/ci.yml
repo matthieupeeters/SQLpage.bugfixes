@@ -23,6 +23,14 @@ jobs:
       - run: npm ci
       - name: Set up cargo cache
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
+      - name: Install PostgreSQL 17 and cargo-pgrx
+        run: |
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y postgresql-17 postgresql-server-dev-17
+          PG_CONFIG=/usr/lib/postgresql/17/bin/pg_config
+          sudo chmod a+rwx "$($PG_CONFIG --pkglibdir)" "$($PG_CONFIG --sharedir)/extension"
+          cargo install cargo-pgrx --version 0.20.1 --locked
+          cargo pgrx init --pg17 "$PG_CONFIG"
       - run: cargo fmt --all -- --check
-      - run: cargo clippy --all-targets --all-features -- -D warnings
-      - run: cargo test --all-features
+      - run: cargo clippy --all-targets --features pg_test -- -D warnings
+      - run: cargo pgrx test pg17

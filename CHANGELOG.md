@@ -2,6 +2,7 @@
 
 ## unreleased
 
+- SQLPage is now a PostgreSQL extension built with pgrx. `CREATE EXTENSION sqlpage` creates the `sqlpage.templates` table with the built-in components, and `sqlpage.render(component, data)` renders a component with its properties and the rows in `data->'each_row'`.
 - An `alert` without `color` uses the info color again, and its `role` attribute no longer starts with a space. ([#1697](https://github.com/sqlpage/SQLPage/issues/1697))
 - New `create_new_text` and `no_results_text` properties on `select` fields translate the dropdown texts "Add …" and "No results found". The row that creates a new value is now announced by screen readers when it is the active option. ([#1699](https://github.com/sqlpage/SQLPage/issues/1699))
 - The `table` component can fetch and display HTML fragments in selected columns using `embed`.

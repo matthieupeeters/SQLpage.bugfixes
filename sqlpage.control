@@ -1,0 +1,7 @@
+comment = 'Renders the SQLPage component templates stored in sqlpage.templates'
+default_version = '@CARGO_VERSION@'
+module_pathname = 'sqlpage'
+relocatable = false
+schema = sqlpage
+superuser = true
+trusted = false

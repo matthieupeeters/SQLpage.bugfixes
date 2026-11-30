@@ -1,7 +1,14 @@
-//! The [handlebars](https://sql-page.com/custom_components.sql) component templates of
-//! [SQLPage](https://sql-page.com) and the custom helpers they rely on.
+//! A [pgrx](https://github.com/pgcentralfoundation/pgrx) PostgreSQL extension that renders the
+//! [handlebars](https://sql-page.com/custom_components.sql) component templates of
+//! [SQLPage](https://sql-page.com) with the custom helpers they rely on.
 //!
-//! - [`templates`]: the component templates, read from the `pg_sqlpage.templates` table
+//! ```sql
+//! CREATE EXTENSION sqlpage;
+//! SELECT sqlpage.render('list', '{"title": "Users", "each_row": [{"title": "Alice"}]}');
+//! ```
+//!
+//! - [`extension`]: the SQL functions of the extension, in the `sqlpage` schema
+//! - [`templates`]: the component templates, read from the `sqlpage.templates` table
 //!   (created and seeded by `sqlpage/pg_sqlpage.sql`)
 //! - [`template_helpers`]: the custom handlebars helpers available to every template
 //! - [`render`]: renders a template with its properties and the rows in its `each_row` property
@@ -12,7 +19,7 @@
 //! ```
 //! use sqlpage::{app_config::AppConfig, render::render_template, templates::AllTemplates};
 //!
-//! // In an application: AllTemplates::load_from_database(&config, &client).await
+//! // In the extension: templates.load_from_database("list")
 //! let mut templates = AllTemplates::init(&AppConfig::default());
 //! templates
 //!     .add_template("list", "<h1>{{title}}</h1>{{#each each_row}}<li>{{title}}</li>{{/each}}")
@@ -25,6 +32,20 @@
 //! ```
 
 pub mod app_config;
+pub mod extension;
 pub mod render;
 pub mod template_helpers;
 pub mod templates;
+
+::pgrx::pg_module_magic!(name, version);
+
+/// Required by `cargo pgrx test`
+#[cfg(test)]
+pub mod pg_test {
+    pub fn setup(_options: Vec<&str>) {}
+
+    #[must_use]
+    pub fn postgresql_conf_options() -> Vec<&'static str> {
+        vec![]
+    }
+}

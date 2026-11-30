@@ -1,16 +1,16 @@
--- Source of the handlebars component templates.
+-- Bootstrap script of the sqlpage extension, run by CREATE EXTENSION sqlpage.
+-- The sqlpage schema is created from sqlpage.control.
+-- Source of the handlebars component templates rendered by sqlpage.render.
 -- Each row is a component: its name and its handlebars source.
 -- Components loop over the rows passed in their `each_row` property with {{#each each_row}}.
 -- The shell components receive the rendered page contents as raw HTML in `body`.
-CREATE SCHEMA IF NOT EXISTS pg_sqlpage;
-
-CREATE TABLE IF NOT EXISTS pg_sqlpage.templates (
+CREATE TABLE sqlpage.templates (
     name text PRIMARY KEY,
     source text NOT NULL
 );
 
--- Built-in components. Re-running this script restores their default source.
-INSERT INTO pg_sqlpage.templates (name, source) VALUES
+-- Built-in components.
+INSERT INTO sqlpage.templates (name, source) VALUES
 ('alert', $template$<div {{~#if id}} id="{{id}}" {{/if}} class="alert alert-{{default color "info"}} {{class}} {{~#if dismissible}}
   alert-dismissible{{/if~}} {{~#if important}} alert-important{{/if~}} " role="alert">
 
@@ -2019,5 +2019,4 @@ $template$),
 		</div>
 	</div>
 </div>
-$template$)
-ON CONFLICT (name) DO UPDATE SET source = EXCLUDED.source;
+$template$);

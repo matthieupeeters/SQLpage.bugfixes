@@ -14,10 +14,19 @@ This installs locked npm dependencies, builds browser assets, and creates
 `npm run build` for frontend changes. Add `-- --release` to `npm run build:rust`
 for a release build.
 
-Default builds require a system ODBC driver manager. On Linux and macOS,
-`--features odbc-static` bundles unixODBC, but database-specific drivers must still
-be installed separately. Windows uses its system ODBC driver manager. Published
-crates include browser assets and do not require Node.js.
+The crate is a [pgrx](https://github.com/pgcentralfoundation/pgrx) PostgreSQL extension.
+Install `cargo-pgrx` at the version of the `pgrx` dependency in `Cargo.toml`, and
+the server development package of PostgreSQL 17 (`postgresql-server-dev-17` on
+Debian and Ubuntu), then register it:
+
+```bash
+cargo install cargo-pgrx --version 0.20.1 --locked
+cargo pgrx init --pg17 "$(command -v pg_config)"
+```
+
+`cargo pgrx install` installs the extension into that PostgreSQL, where
+`CREATE EXTENSION sqlpage` creates the `sqlpage` schema. Build for another
+PostgreSQL version with its feature, such as `--no-default-features --features pg18`.
 
 ### Optional: Nix dev shell
 
@@ -40,8 +49,8 @@ For Rust changes:
 
 ```bash
 cargo fmt --all
-cargo clippy --all-targets --all-features -- -D warnings
-cargo test
+cargo clippy --all-targets --features pg_test -- -D warnings
+cargo pgrx test pg17
 ```
 
 For frontend changes:

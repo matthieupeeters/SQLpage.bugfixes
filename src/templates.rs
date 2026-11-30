@@ -2,6 +2,7 @@ use crate::app_config::AppConfig;
 use crate::template_helpers::register_all_helpers;
 use anyhow::Context;
 use handlebars::{Handlebars, Template};
+use pgrx::spi::Spi;
 use std::collections::HashMap;
 use std::sync::Arc;
 
@@ -11,8 +12,9 @@ pub struct AllTemplates {
     templates: HashMap<String, Arc<Template>>,
 }
 
-/// Reads every component template. Created and seeded with the built-in components by `sqlpage/pg_sqlpage.sql`.
-pub const TEMPLATES_QUERY: &str = "SELECT name, source FROM pg_sqlpage.templates";
+/// Reads the source of a component template. The table is created and seeded with the built-in
+/// components by `sqlpage/pg_sqlpage.sql` when the extension is created.
+pub const TEMPLATE_QUERY: &str = "SELECT source FROM sqlpage.templates WHERE name = $1";
 
 impl AllTemplates {
     /// Registers the helpers, without any component template
@@ -26,22 +28,21 @@ impl AllTemplates {
         }
     }
 
-    /// Compiles every component template stored in the `pg_sqlpage.templates` table
-    pub async fn load_from_database(
-        config: &AppConfig,
-        client: &tokio_postgres::Client,
-    ) -> anyhow::Result<Self> {
-        let rows = client
-            .query(TEMPLATES_QUERY, &[])
-            .await
-            .context("Unable to read the component templates from pg_sqlpage.templates")?;
-        let mut this = Self::init(config);
-        for row in rows {
-            let name: String = row.try_get("name")?;
-            let source: String = row.try_get("source")?;
-            this.add_template(&name, &source)?;
-        }
-        Ok(this)
+    /// Compiles the current source of a component from the `sqlpage.templates` table.
+    /// Must be called from a PostgreSQL backend.
+    pub fn load_from_database(&mut self, name: &str) -> anyhow::Result<Arc<Template>> {
+        let source = Spi::connect(|client| {
+            client
+                .select(TEMPLATE_QUERY, Some(1), &[name.into()])?
+                .next()
+                .map(|row| row.get_by_name::<String, _>("source"))
+                .transpose()
+        })
+        .context("Unable to read the component templates from sqlpage.templates")?
+        .flatten()
+        .with_context(|| format!("The component '{name}' does not exist in sqlpage.templates"))?;
+        self.add_template(name, &source)?;
+        self.get_template(name)
     }
 
     /// Compiles a component template, replacing any template with the same name

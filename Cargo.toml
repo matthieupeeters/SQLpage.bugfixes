@@ -2,8 +2,8 @@
 name = "sqlpage"
 version = "0.48.0"
 edition = "2024"
-description = "The handlebars component templates of SQLPage and the custom helpers they use."
-keywords = ["handlebars", "templates", "sql"]
+description = "PostgreSQL extension that renders the handlebars component templates of SQLPage."
+keywords = ["handlebars", "templates", "sql", "postgresql", "pgrx"]
 license = "MIT"
 homepage = "https://sql-page.com/"
 repository = "https://github.com/sqlpage/SQLPage"
@@ -12,8 +12,21 @@ include = [
     "/src",
     "/README.md",
     "/build.rs",
+    "/sqlpage.control",
     "/sqlpage/pg_sqlpage.sql",
 ]
+
+[lib]
+crate-type = ["cdylib", "lib"]
+
+[features]
+default = ["pg17"]
+pg15 = ["pgrx/pg15", "pgrx-tests/pg15"]
+pg16 = ["pgrx/pg16", "pgrx-tests/pg16"]
+pg17 = ["pgrx/pg17", "pgrx-tests/pg17"]
+pg18 = ["pgrx/pg18", "pgrx-tests/pg18"]
+pg19 = ["pgrx/pg19", "pgrx-tests/pg19"]
+pg_test = []
 
 [lints.rust]
 elided_lifetimes_in_paths = "deny"
@@ -35,10 +48,22 @@ handlebars = "6.2.0"
 log = "0.4.17"
 markdown = { version = "1", features = ["log"] }
 percent-encoding = "2.2.0"
+pgrx = "=0.20.1"
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1.0.82", features = [
     "preserve_order",
     "raw_value",
     "arbitrary_precision",
 ] }
-tokio-postgres = "0.7.13"
+
+[dev-dependencies]
+pgrx-tests = "=0.20.1"
+
+[profile.dev]
+panic = "unwind"
+
+[profile.release]
+panic = "unwind"
+opt-level = 3
+lto = "fat"
+codegen-units = 1
