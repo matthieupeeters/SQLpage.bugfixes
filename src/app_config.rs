@@ -1,8 +1,9 @@
 use percent_encoding::AsciiSet;
+use pgrx::PostgresGucEnum;
 use serde::{Deserialize, Deserializer, Serialize};
 
 /// Settings read by the Handlebars helpers.
-#[derive(Debug, Deserialize, Clone)]
+#[derive(Debug, Deserialize, Clone, PartialEq, Eq)]
 pub struct AppConfig {
     /// Maximum size of uploaded files in bytes. The default is 5MiB (5 * 1024 * 1024 bytes)
     #[serde(default = "default_max_file_size")]
@@ -48,7 +49,7 @@ fn deserialize_site_prefix<'de, D: Deserializer<'de>>(deserializer: D) -> Result
 /// We standardize the site prefix to always be stored with both leading and trailing slashes.
 /// We also percent-encode special characters in the prefix, but allow it to contain slashes (to allow
 /// hosting on a sub-sub-path).
-fn normalize_site_prefix(prefix: &str) -> String {
+pub(crate) fn normalize_site_prefix(prefix: &str) -> String {
     const TO_ENCODE: AsciiSet = percent_encoding::CONTROLS
         .add(b' ')
         .add(b'"')
@@ -101,11 +102,13 @@ fn default_markdown_allow_dangerous_protocol() -> bool {
     false
 }
 
-#[derive(Debug, Deserialize, Serialize, PartialEq, Clone, Copy, Eq, Default)]
+#[derive(Debug, Deserialize, Serialize, PartialEq, Clone, Copy, Eq, Default, PostgresGucEnum)]
 #[serde(rename_all = "lowercase")]
 pub enum DevOrProd {
     #[default]
+    #[name = c"development"]
     Development,
+    #[name = c"production"]
     Production,
 }
 

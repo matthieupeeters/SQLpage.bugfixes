@@ -7,9 +7,10 @@
 //! SELECT sqlpage.render('list', '{"title": "Users", "each_row": [{"title": "Alice"}]}');
 //! ```
 //!
-//! - [`extension`]: the SQL functions of the extension, in the `sqlpage` schema
-//! - [`templates`]: the component templates, read from the `sqlpage.templates` table
-//!   (created and seeded by `sqlpage/pg_sqlpage.sql`)
+//! - [`extension`]: the SQL functions and configuration parameters of the extension
+//! - [`templates`]: the component templates, read from the `sqlpage.templates` table of custom
+//!   components, or else from the built-in components in `sqlpage.default_templates`
+//!   (both created by `sqlpage/pg_sqlpage.sql`)
 //! - [`template_helpers`]: the custom handlebars helpers available to every template
 //! - [`render`]: renders a template with its properties and the rows in its `each_row` property
 //! - [`app_config`]: the settings read by the helpers

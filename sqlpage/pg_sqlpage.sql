@@ -1,16 +1,27 @@
 -- Bootstrap script of the sqlpage extension, run by CREATE EXTENSION sqlpage.
 -- The sqlpage schema is created from sqlpage.control.
--- Source of the handlebars component templates rendered by sqlpage.render.
--- Each row is a component: its name and its handlebars source.
+-- Each row is a component: its name and its handlebars source, rendered by sqlpage.render.
 -- Components loop over the rows passed in their `each_row` property with {{#each each_row}}.
 -- The shell components receive the rendered page contents as raw HTML in `body`.
+
+-- Custom components, and overrides of the built-in components with the same name.
+-- pg_dump keeps its rows.
 CREATE TABLE sqlpage.templates (
     name text PRIMARY KEY,
     source text NOT NULL
 );
+SELECT pg_catalog.pg_extension_config_dump('sqlpage.templates', '');
 
--- Built-in components.
-INSERT INTO sqlpage.templates (name, source) VALUES
+-- Built-in components, recreated by CREATE EXTENSION.
+CREATE TABLE sqlpage.default_templates (
+    name text PRIMARY KEY,
+    source text NOT NULL
+);
+
+GRANT USAGE ON SCHEMA sqlpage TO PUBLIC;
+GRANT SELECT ON sqlpage.templates, sqlpage.default_templates TO PUBLIC;
+
+INSERT INTO sqlpage.default_templates (name, source) VALUES
 ('alert', $template$<div {{~#if id}} id="{{id}}" {{/if}} class="alert alert-{{default color "info"}} {{class}} {{~#if dismissible}}
   alert-dismissible{{/if~}} {{~#if important}} alert-important{{/if~}} " role="alert">
 

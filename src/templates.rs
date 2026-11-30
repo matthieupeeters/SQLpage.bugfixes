@@ -12,9 +12,13 @@ pub struct AllTemplates {
     templates: HashMap<String, Arc<Template>>,
 }
 
-/// Reads the source of a component template. The table is created and seeded with the built-in
-/// components by `sqlpage/pg_sqlpage.sql` when the extension is created.
-pub const TEMPLATE_QUERY: &str = "SELECT source FROM sqlpage.templates WHERE name = $1";
+/// Reads the source of a component template: from `sqlpage.templates`, or else from the built-in
+/// components in `sqlpage.default_templates`. Both tables are created by `sqlpage/pg_sqlpage.sql`
+/// when the extension is created.
+pub const TEMPLATE_QUERY: &str = "SELECT COALESCE(
+    (SELECT source FROM sqlpage.templates WHERE name = $1),
+    (SELECT source FROM sqlpage.default_templates WHERE name = $1)
+) AS source";
 
 impl AllTemplates {
     /// Registers the helpers, without any component template
@@ -28,7 +32,7 @@ impl AllTemplates {
         }
     }
 
-    /// Compiles the current source of a component from the `sqlpage.templates` table.
+    /// Compiles the current source of a component, from [`TEMPLATE_QUERY`].
     /// Must be called from a PostgreSQL backend.
     pub fn load_from_database(&mut self, name: &str) -> anyhow::Result<Arc<Template>> {
         let source = Spi::connect(|client| {
@@ -38,9 +42,9 @@ impl AllTemplates {
                 .map(|row| row.get_by_name::<String, _>("source"))
                 .transpose()
         })
-        .context("Unable to read the component templates from sqlpage.templates")?
+        .context("Unable to read the component templates")?
         .flatten()
-        .with_context(|| format!("The component '{name}' does not exist in sqlpage.templates"))?;
+        .with_context(|| format!("The component '{name}' does not exist"))?;
         self.add_template(name, &source)?;
         self.get_template(name)
     }
