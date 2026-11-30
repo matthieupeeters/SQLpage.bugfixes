@@ -1,5 +1,7 @@
 -- Source of the handlebars component templates.
 -- Each row is a component: its name and its handlebars source.
+-- Components loop over the rows passed in their `each_row` property with {{#each each_row}}.
+-- The shell components receive the rendered page contents as raw HTML in `body`.
 CREATE SCHEMA IF NOT EXISTS pg_sqlpage;
 
 CREATE TABLE IF NOT EXISTS pg_sqlpage.templates (
@@ -41,9 +43,9 @@ INSERT INTO pg_sqlpage.templates (name, source) VALUES
     </a>
     {{~/if~}}
 
-    {{~#each_row~}}
+    {{~#each each_row~}}
     <a href="{{link}}" class="btn btn-sm btn-{{default color 'primary'}} mt-2 mx-1 px-2">{{default title "Ok"}}</a>
-    {{~/each_row~}}
+    {{~/each~}}
   </div>
 
   {{~#if dismissible~}}
@@ -56,7 +58,7 @@ $template$),
   {{~#if columns}} row-cols-1 row-cols-sm-2 row-cols-lg-{{columns~}} {{/if~}}
   {{~#if class}} {{class}} {{/if}}
 ">
-{{#each_row}}
+{{#each each_row}}
   <div class="col {{~#if class}} {{class}}{{/if}}"
   {{#unless ../columns}}style="min-width: 9rem;"{{/unless}}
   {{~#if id}} id="{{id}}"{{/if~}}
@@ -158,12 +160,12 @@ $template$),
       </div>
     </div>
   </div>
-{{/each_row}}
+{{/each}}
 </div>
 $template$),
 ('breadcrumb', $template$<nav {{#if id}}id="{{id}}"{{/if}} aria-label="breadcrumb" class="my-1 {{class}}">
   <ol class="breadcrumb">
-  {{#each_row}}
+  {{#each each_row}}
     <li class="breadcrumb-item{{#if active}} active{{/if}}" {{#if active}}aria-current="page"{{/if}}>
 		<a href="
         {{~#if link~}}
@@ -174,12 +176,12 @@ $template$),
         {{~#if description}} title="{{description}}"{{/if~}}
     >{{title}}</a>
 	</li>
-  {{/each_row}}
+  {{/each}}
   </ol>
 </nav>
 $template$),
 ('button', $template$<div class="btn-list mb-2 {{#if justify}}justify-content-{{justify}}{{/if}} {{class}}">
-{{#each_row}}
+{{#each each_row}}
     {{#if form}}
     <button type="submit" form="{{form}}" {{#if link}}formaction="{{link}}"{{/if}} 
     {{else}}
@@ -221,7 +223,7 @@ $template$),
     {{else}}
     </a>
     {{/if}}
-{{/each_row}}
+{{/each}}
 </div>
 $template$),
 ('card', $template${{#if title}}
@@ -238,7 +240,7 @@ $template$),
         {{#if (gt columns 2)}} row-cols-sm-2 {{/if}}
         row-cols-lg-{{columns}}
     {{/if}}">
-    {{#each_row}}
+    {{#each each_row}}
         <div class="
         {{#unless ../columns}}
             {{~#if width~}}
@@ -322,7 +324,7 @@ $template$),
                 {{/if}}
             </div>
         </div>
-    {{/each_row}}
+    {{/each}}
 </div>
 $template$),
 ('carousel', $template$<div class="card my-2 col-md-{{default width 12}}{{#if center}} mx-auto{{/if}} {{class}}" {{#if id}}id="{{id}}"{{/if}}>
@@ -334,11 +336,11 @@ $template$),
         {{/if}}
         <div id="_sqlpage_carousel_{{@component_index}}" class="carousel slide{{#if fade}} carousel-fade{{/if}}" {{#if auto}}data-bs-ride="carousel"{{/if}} {{#if delay}}data-bs-interval="{{delay}}"{{/if}}>
             <div class="carousel-indicators{{#if indicators}} carousel-indicators-{{indicators}}{{/if}}{{#if vertical}} carousel-indicators-vertical{{/if}}">
-                {{#each_row}}
-                    <button type="button" data-bs-target="#_sqlpage_carousel_{{@../component_index}}" data-bs-slide-to="{{@row_index}}" aria-label="Slide {{plus @row_index 1}}" {{#if (eq @row_index 0)}}class="active"{{/if}}></button>
+                {{#each each_row}}
+                    <button type="button" data-bs-target="#_sqlpage_carousel_{{@../component_index}}" data-bs-slide-to="{{@index}}" aria-label="Slide {{plus @index 1}}" {{#if (eq @index 0)}}class="active"{{/if}}></button>
                     {{#delay}}
                         {{flush_delayed}}
-                        <div class="carousel-item {{#if (eq @row_index 0)}}active{{/if}}">
+                        <div class="carousel-item {{#if (eq @index 0)}}active{{/if}}">
                             <img class="d-block w-100 object-fit-cover" alt="{{image_alt}}" src="{{image}}" {{#if width}}width="{{width}}"{{/if}} {{#if height}}height="{{height}}"{{/if}} />
                             {{#if title}}
                             <div class="carousel-caption-background d-none d-md-block"></div>
@@ -349,7 +351,7 @@ $template$),
                             {{/if}}
                         </div>
                     {{/delay}}
-                {{/each_row}}
+                {{/each}}
             </div>
             <div class="carousel-inner">{{flush_delayed}}</div>
         </div>
@@ -406,8 +408,8 @@ $template$),
     "height": {{stringify (default height 250)}},
     "colors": {{stringify (to_array color)}},
     "points": [
-    {{~#each_row~}}
-        {{~#if (gt @row_index 0)}},{{/if~}}
+    {{~#each each_row~}}
+        {{~#if (gt @index 0)}},{{/if~}}
         {{~#if (default xline (default yline false)) includeZero=true~}}
         {
             "xline": {{~stringify xline}}, "xline_end": {{~stringify xline_end}},
@@ -424,7 +426,7 @@ $template$),
             {{~#if link}}, {{~ stringify link ~}} {{~/if~}}
         ]
         {{~/if~}}
-    {{~/each_row~}}
+    {{~/each~}}
     ]
 }
             </data>
@@ -433,15 +435,15 @@ $template$),
 </div>
 $template$),
 ('code', $template$<div class="code-component my-1 {{class}}" {{#if id}}id="{{id}}"{{/if}}>
-    {{#each_row}}
+    {{#each each_row}}
         {{#if title}}<h2>{{title}}</h2>{{/if}}
         {{#if description}}<p>{{description}}</p>{{else}}{{#if description_md}}{{{markdown description_md}}}{{/if}}{{/if}}
         <pre class="mb-0" tabindex="0"><code {{#if language}}class="language-{{language}}"{{/if}}>{{contents}}</code></pre>
-    {{/each_row}}
+    {{/each}}
 </div>
 $template$),
 ('columns', $template$<div class="row row-cards d-flex align-items-stretch justify-content-center my-3">
-    {{#each_row}}
+    {{#each each_row}}
   <div class="col-sm-6 col-lg-{{default size 3}} d-flex">
     <div class="card card-md flex-fill d-flex flex-column">
     {{#if icon}}
@@ -481,15 +483,15 @@ $template$),
       </div>
     </div>
   </div>
-  {{/each_row}}
+  {{/each}}
 </div>$template$),
 ('csv', $template$<div class="my-2 {{class}}" {{#if id}}id="{{id}}"{{/if}}>
     <a href="data:text/csv;charset=UTF-8,
     {{~#if bom~}}
         %EF%BB%BF{{! Byte order mark for Excel }}
     {{~/if~}}
-{{~#each_row~}}
-        {{~#if (eq @row_index 0)~}}{{! header }}
+{{~#each each_row~}}
+        {{~#if (eq @index 0)~}}{{! header }}
             {{~#each this~}}
                 {{~url_encode (csv_escape @key ../../separator)~}}
                 {{~#if (not @last)~}}
@@ -505,7 +507,7 @@ $template$),
             {{~/if~}}
         {{~/each~}}
     %0A
-{{~/each_row~}}
+{{~/each~}}
 "
        download="{{default filename title}}.csv"
        class="btn btn-{{default color "primary"}}{{#if size}} btn-{{size}}{{/if}}">
@@ -536,7 +538,7 @@ $template$),
     {{/if}}
     <div class="card-body">
         <div class="datagrid">
-            {{#each_row}}
+            {{#each each_row}}
                 <div class="datagrid-item" {{#if id}}id="{{id}}"{{/if}}>
                     <div class="datagrid-title">{{title}}</div>
                     <div class="datagrid-content {{#if active}}fw-bold{{/if}}">
@@ -577,17 +579,17 @@ $template$),
                         {{/if}}
                     </div>
                 </div>
-            {{/each_row}}
+            {{/each}}
         </div>
     </div>
 </div>
 $template$),
 ('debug', $template$<h2>Debug output</h2>
 <pre><code class="language-json">{{stringify this}}
-{{#each_row}}{{stringify this}}
-{{/each_row}}
+{{#each each_row}}{{stringify this}}
+{{/each}}
 </code></pre>$template$),
-('default', $template${{#each_row}}
+('default', $template${{#each each_row}}
     {{#if tag}}
         <{{{tag}}}>
         {{~#each (entries this)~}}
@@ -603,7 +605,7 @@ $template$),
             {{/each~}}
         </p>
     {{/if}}
-{{/each_row}}$template$),
+{{/each}}$template$),
 ('divider', $template${{#if contents}}
     <div class="
         hr-text 
@@ -710,31 +712,31 @@ $template$),
                 <div class="dropdown-divider"></div>
             {{/if}}
 {{/if}}
-{{#each_row}}
+{{#each each_row}}
     {{#if (not (default ../compact false))}}
-        {{#if (gt @row_index 0)}}<span aria-hidden="true">|</span>{{else}}{{#if ../all_link}}<span aria-hidden="true">|</span>{{/if}}{{/if}}<a {{#if active}}class="fw-bold" aria-current="page"{{/if}} href="{{link}}">{{title}}</a>
+        {{#if (gt @index 0)}}<span aria-hidden="true">|</span>{{else}}{{#if ../all_link}}<span aria-hidden="true">|</span>{{/if}}{{/if}}<a {{#if active}}class="fw-bold" aria-current="page"{{/if}} href="{{link}}">{{title}}</a>
     {{else}}
         <a class="dropdown-item{{#if active}} active{{/if}}" {{#if active}}aria-current="page"{{/if}} href="{{link}}">{{title}}</a>
     {{/if}}
-{{/each_row}}
+{{/each}}
 </div>{{#if (default ../compact false)}}</div></div>{{/if}}
 </nav>
 $template$),
 ('foldable', $template$<div class="accordion mb-4 {{class}}" {{#if id}}id="{{id}}"{{/if}}>
-    {{#each_row}}
+    {{#each each_row}}
     <div class="accordion-item {{class}}" {{#if id}}id="{{id}}"{{/if}}>
-        <h2 class="accordion-header" id="heading-{{@component_index}}-{{@row_index}}">
+        <h2 class="accordion-header" id="heading-{{@../component_index}}-{{@index}}">
             <button class="accordion-button {{#if (not expanded)}}collapsed{{/if}}" type="button" data-bs-toggle="collapse"
-                data-bs-target="#collapse-{{@component_index}}-{{@row_index}}" aria-controls="collapse-{{@component_index}}-{{@row_index}}">
+                data-bs-target="#collapse-{{@../component_index}}-{{@index}}" aria-controls="collapse-{{@../component_index}}-{{@index}}">
                 {{~#if title~}}
                     {{title}}
                 {{~else~}}
-                    {{@row_index}}
+                    {{@index}}
                 {{/if}}
             </button>
         </h2>
-        <div id="collapse-{{@component_index}}-{{@row_index}}" class="accordion-collapse collapse {{#if expanded}}show{{/if}}"
-            aria-labelledby="heading-{{@component_index}}-{{@row_index}}"
+        <div id="collapse-{{@../component_index}}-{{@index}}" class="accordion-collapse collapse {{#if expanded}}show{{/if}}"
+            aria-labelledby="heading-{{@../component_index}}-{{@index}}"
             data-bs-parent="#{{default id 'accordion_default'}}"
         >
             <div class="accordion-body">
@@ -747,7 +749,7 @@ $template$),
             </div>
         </div>
     </div>
-    {{/each_row}}
+    {{/each}}
 </div>$template$),
 ('form', $template$<form 
     {{#if id}}id="{{id}}"{{/if}}
@@ -765,7 +767,7 @@ $template$),
             <h2 class="text-center mb-0">{{title}}</h2>
         {{/if}}
         <div class="row">
-            {{#each_row}}
+            {{#each each_row}}
             {{#if (eq type "header")}}
                 <h3 class="text-center mt-2 mb-1"{{#if id}} id="{{id}}"{{/if}}>{{label}}</h3>
             {{else}}
@@ -917,7 +919,7 @@ $template$),
                 <!-- Change the form encoding type if this is a file input-->
                 {{#delay}}formenctype="multipart/form-data"{{/delay}}
             {{/if}}
-        {{/each_row}}
+        {{/each}}
         </div>
         {{#if (and (ne validate '') (not auto_submit))}}
             <button class="btn
@@ -982,7 +984,7 @@ $template$),
 <hr />
 
 <div class="row justify-content-center mt-2">
-  {{~#each_row~}}
+  {{~#each each_row~}}
   <div class="col-lg-6 col-xxl-4 mb-4">
     <div class="card border-0 h-100">
       <div class="card-body text-center p-4 p-lg-5 pt-0 pt-lg-0">
@@ -1009,15 +1011,15 @@ $template$),
       </div>
     </div>
   </div>
-  {{~/each_row~}}
+  {{~/each~}}
 </div>
 $template$),
 ('html', $template${{{~html~}}}
-{{~#each_row~}}
+{{~#each each_row~}}
     {{{~html~}}}
     {{~text~}}
     {{{~post_html~}}}
-{{~/each_row~}}
+{{~/each~}}
 $template$),
 ('list', $template$<div class="card my-2 {{class}}" {{#if id}}id="{{id}}"{{/if}}>
     {{#if title}}
@@ -1026,7 +1028,7 @@ $template$),
         </div>
     {{/if}}
     <div class="list-group list-group-flush list-group-hoverable">
-        {{#each_row}}
+        {{#each each_row}}
         <div {{#if id}}id="{{id}}"{{/if}}
             class="list-group-item list-group-item-action p-0 {{#if active}}active{{/if}} {{class}}">
             <div class="row align-items-center m-0">
@@ -1084,8 +1086,8 @@ $template$),
                 {{/if}}
             </div>
         </div>
-        {{/each_row}}
-        {{#if (eq @row_index 0)}}
+        {{/each}}
+        {{#if (not each_row)}}
             <a href="{{default empty_link '#'}}" class="list-group-item list-group-item-action">
                 <div class="row align-items-center">
                     <div class="col {{#if ../wrap}}text-wrap{{else}}text-truncate{{/if}}">
@@ -1208,7 +1210,7 @@ $template$),
           <span class="visually-hidden">Loading map...</span>
         </div>
         <div class="d-none" hidden>
-          {{~#each_row~}}
+          {{~#each each_row~}}
             <div class="marker"
               {{~#if latitude includeZero=true}} data-coords="{{latitude}},{{longitude}}"{{/if}}
               {{~#if color}} data-color="{{color}}"{{/if}}
@@ -1237,7 +1239,7 @@ $template$),
                 {{~/if~}}
               </div>
             </div>
-          {{~/each_row~}}
+          {{~/each~}}
         </div>
       </div>
     </div>
@@ -1280,7 +1282,7 @@ $template$),
                                 </div>
                             {{~/if~}}   
                         {{~/if~}}
-                        {{~#each_row~}}
+                        {{~#each each_row~}}
                             <p>
                                 {{~#if contents_md~}}
                                     {{{markdown contents_md}}}
@@ -1288,7 +1290,7 @@ $template$),
                                     {{~contents~}}
                                 {{~/if~}}
                             </p>
-                        {{~/each_row~}}
+                        {{~/each~}}
                     </div>
                 </div>
             </div>
@@ -1320,7 +1322,7 @@ $template$),
                     {{/if}}
                 </li>
             {{/if}}
-            {{~#each_row~}}
+            {{~#each each_row~}}
             <li class="page-item{{#if active}} active{{/if}}">
                 {{#if offset}}
                     <span class="page-link disabled">&hellip;</span>
@@ -1328,7 +1330,7 @@ $template$),
                     <a class="page-link" href="{{default link '#'}}"{{#if active}} aria-current="page"{{/if}}>{{contents}}</a>
                 {{/if}}
             </li>
-            {{~/each_row~}}
+            {{~/each~}}
             {{#if next_link}}
                 <li class="page-item{{#if next_disabled}} disabled{{/if}}">
                     {{#if next_title}}
@@ -1373,7 +1375,7 @@ $template$),
         {{~#if locked}}<podcast:locked>yes</podcast:locked>{{/if}}
         {{~#if guid}}<podcast:guid>{{guid}}</podcast:guid>{{/if}}
         {{~#if self_link}}<atom:link href="{{self_link}}" rel="self" type="application/rss+xml" />{{/if}}
-        {{#each_row}}
+        {{#each each_row}}
         <item>
             <title>{{title}}</title>
             <link>{{link}}</link>
@@ -1390,13 +1392,13 @@ $template$),
             {{~#if duration}}<itunes:duration>{{duration}}</itunes:duration>{{/if}}
             {{~#if transcript_url}}<podcast:transcript url="{{transcript_url}}" type="{{transcript_type}}" />{{/if}}
         </item>
-        {{/each_row}}
+        {{/each}}
     </channel>
 </rss>
 $template$),
 ('shell-empty', $template${{{~html~}}}
 {{{~contents~}}}
-{{~#each_row~}}{{~/each_row~}}
+{{~{body}~}}
 $template$),
 ('shell', $template$<!DOCTYPE html>
 <html
@@ -1617,7 +1619,7 @@ $template$),
 {{/if}}
         <div class="page-wrapper">
             <main class="page-body container-xl flex-grow-1 px-md-5 px-sm-3 {{#if fixed_top_menu}}mt-5{{#unless (eq layout 'boxed')}} pt-5{{/unless}}{{else}} mt-3{{/if}}" id="sqlpage_main_wrapper">
-                {{~#each_row~}}{{~/each_row~}}
+                {{~{body}~}}
             </main>
 
             {{#unless (eq footer '')}}
@@ -1656,14 +1658,14 @@ $template$),
 <div role="status" aria-label="{{default label 'Status bar'}}"
     {{#if id}}id="{{id}}"{{/if}}
     class="status-bar d-flex divide-x overflow-x-auto bg-surface fs-5 {{#if (default fixed true)}}fixed-bottom border-top{{else}}my-2 border rounded{{/if}} {{class}}">
-    {{#each_row}}
+    {{#each each_row}}
         {{#if link}}<a href="{{link}}"{{else}}<span{{/if}}
             class="d-flex flex-shrink-0 align-items-center gap-1 text-nowrap px-3 py-1 {{#if color}}text-{{color}}{{/if}} {{class}}"
             {{#if tooltip}}data-bs-toggle="tooltip" title="{{tooltip}}"{{/if}}>
             {{#if icon}}<span aria-hidden="true">{{~icon_img icon 16~}}</span>{{/if}}
             {{#if title includeZero=true}}{{title}}{{else}}<span class="visually-hidden">{{tooltip}}</span>{{/if}}
         {{#if link}}</a>{{else}}</span>{{/if}}
-    {{/each_row}}
+    {{/each}}
 </div>
 $template$),
 ('steps', $template${{#if id}}<a id="{{id}}" />{{/if}} 
@@ -1674,7 +1676,7 @@ $template$),
     <p>{{description}}</p>
 {{/if}}
 <div class="steps {{#if color}}steps-{{color}}{{/if}} {{#if counter}}steps-counter{{/if}} my-2">
-    {{#each_row}}
+    {{#each each_row}}
         {{#if link}}
             <a href="{{link}}"
         {{else}}
@@ -1688,11 +1690,11 @@ $template$),
         {{/if}}
         {{title}}
         {{#if link}}</a>{{else}}</span>{{/if}}
-    {{/each_row}}
+    {{/each}}
 </div>
 $template$),
 ('tab', $template$<ul class="nav nav-bordered mb-3 {{#if center}}justify-content-evenly{{/if}} {{class}}" {{#if id}}id="{{id}}"{{/if}}>
-    {{~#each_row~}}
+    {{~#each each_row~}}
     <li class="nav-item {{class}}" {{#if id}}id="{{id}}"{{/if}}>
         <a 
             class="nav-link {{#if active~}}
@@ -1721,7 +1723,7 @@ $template$),
             {{~title~}}
         </a>
     </li>
-    {{~/each_row~}}
+    {{~/each~}}
 </ul>
 $template$),
 ('table', $template$<div class="card my-2 {{class}}" {{#if overflow}}style="width: fit-content;"{{/if}} {{#if id}}id="{{id}}"{{/if}}>
@@ -1760,8 +1762,8 @@ $template$),
             {{~#if currency}} data-currency="{{currency}}"{{/if~}}
             >
             {{#if description}}<caption class="text-center text-muted">{{description}}</caption>{{/if}}
-                {{#each_row}}
-                    {{#if (eq @row_index 0)}}
+                {{#each each_row}}
+                    {{#if (eq @index 0)}}
                         {{! Since we are inside the first data row, render the header }}
                         <thead>
                         <tr>
@@ -1860,11 +1862,11 @@ $template$),
                         No need for another delayed closure since the previous one still applies
                     ~}}
                     {{~#if _sqlpage_footer}} </tfoot><tbody class="table-tbody list"> {{/if~}}
-                {{/each_row}}
+                {{/each}}
                 {{flush_delayed}}
 
                 {{! If not enough rows were rendered, we need to place a 'No data' cell. "Not enough rows" depends on the footer settings }}
-                {{#if (eq @row_index 0)}}
+                {{#if (not each_row)}}
                     <tbody class="table-tbody list">
                         <tr>
                             <td class="text-center">{{default empty_description 'No data'}}</td>
@@ -1896,7 +1898,7 @@ $template$),
 {{~/if~}}
 <p class="{{#if center}}mx-auto{{/if}} {{#if article}}markdown article-text{{/if}}">
     {{contents}}
-    {{~#each_row~}}
+    {{~#each each_row~}}
         {{~#if break~}}</p><p>{{~/if~}}
         {{~#if link~}}
         <a href="{{link}}">{{#delay}}</a>{{/delay}}
@@ -1918,11 +1920,11 @@ $template$),
         {{~#if unsafe_contents_md~}}
             {{{markdown unsafe_contents_md 'allow_unsafe'}}}
         {{~/if~}}
-    {{~/each_row~}}
+    {{~/each~}}
 </p>
 $template$),
 ('timeline', $template$<ul class="timeline {{#if simple}}timeline-simple{{/if}} {{class}}" {{#if id}}id="{{id}}"{{/if}}>
-  {{#each_row}}
+  {{#each each_row}}
   <li class="timeline-event {{class}}" {{#if id}}id="{{id}}"{{/if}}>
     <div class="timeline-event-icon {{#if color}}bg-{{color}}-lt{{/if}}">
         {{~icon_img (default icon 'git-commit')~}}
@@ -1950,7 +1952,7 @@ $template$),
     </div>
     {{~/if~}}
   </li>
-  {{/each_row}}
+  {{/each}}
 </ul>
 $template$),
 ('title', $template$<h{{default level 1}} class="mt-2 mb-1 {{#if center}}text-center{{/if}} {{class}}" {{#if id}}id="{{id}}"{{/if}}>{{contents}}</h{{default level 1}}>
@@ -2006,13 +2008,13 @@ $template$),
 		</div>
 		<div class="mt-2">
 			<div class="tracking">
-				{{#each_row}}
+				{{#each each_row}}
 					{{#if link}}
 						<a href="{{link}}" class="tracking-block{{#if color}} bg-{{color}}{{/if}}" data-bs-toggle="tooltip" data-bs-placement="{{default ../placement "top"}}" title="{{title}}"></a>
 					{{else}}
 						<div role="img" aria-label="{{title}}" class="tracking-block{{#if color}} bg-{{color}}{{/if}}" data-bs-toggle="tooltip" data-bs-placement="{{default ../placement "top"}}" title="{{title}}"></div>
 					{{/if}}
-				{{/each_row}}
+				{{/each}}
 			</div>
 		</div>
 	</div>

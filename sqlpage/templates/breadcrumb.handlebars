@@ -1,0 +1,16 @@
+<nav {{#if id}}id="{{id}}"{{/if}} aria-label="breadcrumb" class="my-1 {{class}}">
+  <ol class="breadcrumb">
+  {{#each each_row}}
+    <li class="breadcrumb-item{{#if active}} active{{/if}}" {{#if active}}aria-current="page"{{/if}}>
+		<a href="
+        {{~#if link~}}
+                {{link}}
+          {{~else~}}
+              ?link={{title}}
+        {{~/if~}}"
+        {{~#if description}} title="{{description}}"{{/if~}}
+    >{{title}}</a>
+	</li>
+  {{/each}}
+  </ol>
+</nav>

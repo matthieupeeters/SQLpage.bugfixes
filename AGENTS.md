@@ -12,23 +12,7 @@ only when it expresses a lasting rule that cannot be made clear in code. Put loc
 implementation caveats beside the implementation or regression test. Keep user-facing
 reference material in the official documentation site. Do not duplicate it here.
 
-## Architectural contracts
 
-- SQL files execute statements sequentially and stream component rows in response
-  order. Preserve streaming, cancellation, transaction rollback, and contextual
-  errors; do not hide failures through unrelated error-handling changes.
-- Request inputs are bound parameters, never interpolated into SQL. Preserve the
-  distinction between request inputs and mutable SET variables, including explicit
-  NULL and child execution isolation.
-- Database behavior must remain portable across supported drivers. Isolate
-  engine-specific SQL and verify execution, binding, and decoding changes against
-  the affected CI matrix entries.
-- Nested SQL execution must release an active fetch stream before reusing its
-  connection. Preserve one-connection regression coverage, output column ordering,
-  and exclusion of private function inputs from responses.
-- Extend existing module and fixture patterns before introducing abstractions.
-  Browser component tests must exercise SQL fixtures and normal page initialization
-  through the shared Playwright harness.
 
 ## Changes and validation
 

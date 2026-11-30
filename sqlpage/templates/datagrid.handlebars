@@ -1,0 +1,67 @@
+<div class="card my-2 {{class}}" {{#if id}}id="{{id}}"{{/if}}>
+    {{#if title}}
+        <div class="card-header">
+            {{#if image_url}}
+                <img src="{{image_url}}" class="avatar avatar-lg me-2 rounded" width="32" height="32" alt="{{title}}" />
+            {{/if}}
+            {{#if icon}}
+                <span class="avatar avatar-sm me-2">{{icon_img icon}}</span>
+            {{/if}}
+            <h2 class="card-title">
+                {{~title~}}
+                {{#if description}}
+                    <small class="text-muted d-block">{{description}}</small>
+                {{/if}}
+                {{#if description_md}}
+                    <small class="text-muted d-block remove-bottom-margin">{{{markdown description_md}}}</small>
+                {{/if}}
+            </h2>
+        </div>
+    {{/if}}
+    <div class="card-body">
+        <div class="datagrid">
+            {{#each each_row}}
+                <div class="datagrid-item" {{#if id}}id="{{id}}"{{/if}}>
+                    <div class="datagrid-title">{{title}}</div>
+                    <div class="datagrid-content {{#if active}}fw-bold{{/if}}">
+                        {{~#if link}}
+                            <a href="{{link}}"
+                        {{~else~}}
+                            <span
+                        {{/if~}}
+                        {{~#if tooltip}} data-bs-toggle="tooltip" data-bs-placement="top" title="{{tooltip}}"{{/if}}
+                        >
+                        {{#if color}}
+                        <span class="status status-{{color}} h-auto rounded-3 {{#if active}}fw-bold{{/if}}">
+                        {{/if}}
+                        {{#if image_url}}
+                            <img src="{{image_url}}" class="avatar avatar-xs me-1 rounded" width="32" height="32" alt="{{title}}" />
+                        {{/if}}
+                        {{#if icon}}
+                            <span class="flex-shrink-0">{{~icon_img icon~}}</span>
+                        {{/if}}
+                        {{#if description}}
+                            {{description}}
+                        {{else if (eq description "")}}
+                        {{else if icon}}
+                        {{else if image_url}}
+                        {{else}}
+                            –
+                        {{/if}}
+                        {{#if color}}
+                        </span>
+                        {{/if}}
+                        {{~#if link~}}
+                            </a>
+                        {{~else~}}
+                            </span>
+                        {{~/if~}}
+                        {{#if footer}}
+                            <small class="text-muted d-block">{{footer}}</small>
+                        {{/if}}
+                    </div>
+                </div>
+            {{/each}}
+        </div>
+    </div>
+</div>
