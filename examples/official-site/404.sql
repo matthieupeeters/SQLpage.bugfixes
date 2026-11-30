@@ -1,8 +1,0 @@
-select 'status_code' as component, 404 as status;
-select 'http_header' as component, 'no-store, max-age=0' as "Cache-Control";
-select 'shell-docs' as component, 'Page not found - SQLPage' as title;
-
-select 'hero' as component,
-    'Not Found' as title,
-    'Sorry, we couldn''t find the page you were looking for.' as description_md,
-    '/your-first-sql-website/not_found.jpg' as image;

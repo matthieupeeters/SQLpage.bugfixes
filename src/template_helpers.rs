@@ -1,6 +1,6 @@
 use std::{borrow::Cow, collections::HashMap, sync::LazyLock};
 
-use crate::{app_config::AppConfig, utils::static_filename};
+use crate::app_config::AppConfig;
 use anyhow::Context as _;
 use handlebars::{
     Context, Handlebars, HelperDef, JsonTruthy, PathAndJson, RenderError, RenderErrorReason,
@@ -60,7 +60,7 @@ pub fn register_all_helpers(h: &mut Handlebars<'_>, config: &AppConfig) {
         Box::new(array_contains_case_insensitive),
     );
 
-    // static_path helper: generate a path to a static file. Replaces sqpage.js by sqlpage.<hash>.js
+    // static_path helper: generate the path to a builtin static file, under the site prefix
     register_helper(h, "static_path", StaticPathHelper(site_prefix.clone()));
     register_helper(h, "app_config", AppConfigHelper(config.clone()));
 
@@ -182,11 +182,7 @@ impl CanHelp for StaticPathHelper {
             .as_str()
             .ok_or_else(|| format!("static_path: not a string: {static_file}"))?;
         let path = match name {
-            "sqlpage.js" => static_filename!("sqlpage.js"),
-            "sqlpage.css" => static_filename!("sqlpage.css"),
-            "apexcharts.js" => static_filename!("apexcharts.js"),
-            "tomselect.js" => static_filename!("tomselect.js"),
-            "favicon.svg" => static_filename!("favicon.svg"),
+            "sqlpage.js" | "sqlpage.css" | "apexcharts.js" | "tomselect.js" | "favicon.svg" => name,
             other => return Err(format!("unknown static file: {other:?}")),
         };
         Ok(format!("{}{}", self.0, path).into())

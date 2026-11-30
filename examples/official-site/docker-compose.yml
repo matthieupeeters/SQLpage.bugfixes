@@ -1,5 +1,0 @@
-services:
-  web:
-    build: ../../target/official-site
-    ports:
-      - "8080:8080"

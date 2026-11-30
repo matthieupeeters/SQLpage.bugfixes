@@ -1,12 +1,9 @@
 use crate::app_config::AppConfig;
-use crate::file_cache::AsyncFromStrWithState;
-use crate::filesystem::FileAccess;
 use crate::template_helpers::register_all_helpers;
-use crate::{AppState, FileCache, TEMPLATES_DIR};
-use async_trait::async_trait;
+use anyhow::Context;
 use handlebars::{Handlebars, Template, template::TemplateElement};
 use include_dir::{Dir, include_dir};
-use std::path::{Path, PathBuf};
+use std::collections::HashMap;
 use std::sync::Arc;
 
 pub struct SplitTemplate {
@@ -55,19 +52,6 @@ pub fn split_template(mut original: Template) -> SplitTemplate {
     }
 }
 
-#[async_trait(? Send)]
-impl AsyncFromStrWithState for SplitTemplate {
-    async fn from_str_with_state(
-        _app_state: &AppState,
-        source: &str,
-        source_path: &Path,
-    ) -> anyhow::Result<Self> {
-        log::debug!("Compiling template \"{}\"", source_path.display());
-        let tpl = Template::compile_with_name(source, "SQLPage component".to_string())?;
-        Ok(split_template(tpl))
-    }
-}
-
 fn prepend_inline_partials(defining: &Template, using: &mut Template) {
     let (elements, mapping): (Vec<_>, Vec<_>) = defining
         .elements
@@ -98,7 +82,7 @@ fn is_template_list_item(element: &TemplateElement) -> bool {
 #[allow(clippy::module_name_repetitions)]
 pub struct AllTemplates {
     pub handlebars: Handlebars<'static>,
-    split_templates: FileCache<SplitTemplate>,
+    split_templates: HashMap<String, Arc<SplitTemplate>>,
 }
 
 const STATIC_TEMPLATES: Dir<'_> = include_dir!("$CARGO_MANIFEST_DIR/sqlpage/templates");
@@ -109,17 +93,18 @@ impl AllTemplates {
         register_all_helpers(&mut handlebars, config);
         let mut this = Self {
             handlebars,
-            split_templates: FileCache::new(),
+            split_templates: HashMap::new(),
         };
         this.preregister_static_templates()?;
         Ok(this)
     }
 
-    /// Embeds pre-defined templates directly in the binary in release mode
+    /// Embeds pre-defined templates directly in the binary
     pub fn preregister_static_templates(&mut self) -> anyhow::Result<()> {
         for file in STATIC_TEMPLATES.files() {
-            let mut path = PathBuf::from(TEMPLATES_DIR);
-            path.push(file.path());
+            if file.path().extension().is_none_or(|ext| ext != "handlebars") {
+                continue;
+            }
             let name = file
                 .path()
                 .file_stem()
@@ -127,38 +112,25 @@ impl AllTemplates {
                 .to_string_lossy()
                 .to_string();
             let source = String::from_utf8_lossy(file.contents());
-            let tpl = Template::compile_with_name(&source, name)?;
-            let split_template = split_template(tpl);
-            self.split_templates.add_static(path, split_template);
+            self.add_template(&name, &source)?;
         }
         Ok(())
     }
 
-    fn template_path(name: &str) -> PathBuf {
-        let mut path: PathBuf =
-            PathBuf::with_capacity(TEMPLATES_DIR.len() + 1 + name.len() + ".handlebars".len());
-        path.push(TEMPLATES_DIR);
-        path.push(name);
-        path.set_extension("handlebars");
-        path
-    }
-
-    pub async fn get_template(
-        &self,
-        app_state: &AppState,
-        name: &str,
-    ) -> anyhow::Result<Arc<SplitTemplate>> {
-        use anyhow::Context;
-        let path = Self::template_path(name);
+    /// Compiles a custom component template, replacing any template with the same name
+    pub fn add_template(&mut self, name: &str, source: &str) -> anyhow::Result<()> {
+        log::debug!("Compiling template \"{name}\"");
+        let tpl = Template::compile_with_name(source, name.to_string())?;
         self.split_templates
-            .get(app_state, FileAccess::privileged(&path))
-            .await
-            .with_context(|| format!("Unable to get the component '{name}'"))
+            .insert(name.to_string(), Arc::new(split_template(tpl)));
+        Ok(())
     }
 
     pub fn get_static_template(&self, name: &str) -> anyhow::Result<Arc<SplitTemplate>> {
-        let path = Self::template_path(name);
-        self.split_templates.get_static(&path)
+        self.split_templates
+            .get(name)
+            .cloned()
+            .with_context(|| format!("Unable to get the component '{name}'"))
     }
 }
 #[test]
@@ -182,4 +154,13 @@ fn test_split_template() {
         split.after_list.elements,
         Template::compile("end").unwrap().elements
     );
+}
+
+#[test]
+fn every_static_template_is_registered() {
+    let templates = AllTemplates::init(&crate::app_config::tests::test_config()).unwrap();
+    for name in ["shell", "list", "table", "form", "card", "chart"] {
+        templates.get_static_template(name).unwrap();
+    }
+    assert!(templates.get_static_template("README").is_err());
 }

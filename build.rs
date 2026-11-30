@@ -3,12 +3,11 @@ use std::io::Read;
 use std::io::Write;
 use std::path::PathBuf;
 
-const ICON_SPRITE: &str = "frontend/dist/tabler-sprite.svg";
+const ICON_SPRITE: &str = "node_modules/@tabler/icons-sprite/dist/tabler-sprite.svg";
 
 fn main() {
     println!("cargo:rerun-if-changed=build.rs");
     build_icon_map();
-    set_odbc_rpath();
 }
 
 fn out_dir() -> PathBuf {
@@ -50,16 +49,5 @@ fn extract_icons_from_sprite(sprite_content: &[u8], mut callback: impl FnMut(&st
         let id = take_between(&mut symbol_tag, "id=\"tabler-", "\"").expect("id not found");
         let content_start = symbol_tag.find('>').unwrap() + 1;
         callback(id, &symbol_tag[content_start..]);
-    }
-}
-
-/// On debian-based linux distributions, odbc drivers are installed in /usr/lib/<target>-linux-gnu/odbc
-/// which is not in the default library search path.
-fn set_odbc_rpath() {
-    if cfg!(all(target_os = "linux", feature = "odbc-static")) {
-        println!(
-            "cargo:rustc-link-arg=-Wl,-rpath,/usr/lib/{}-linux-gnu/odbc",
-            std::env::var("TARGET").unwrap().split('-').next().unwrap()
-        );
     }
 }
